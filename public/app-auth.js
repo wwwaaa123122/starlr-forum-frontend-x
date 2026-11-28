@@ -243,30 +243,98 @@
       };
     }
 
-    goBtn.disabled = true;
-    fetch('/api/config', { cache: 'no-store' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.json();
-      })
-      .then(function (cfg) {
-        siteKey = cfg.turnstileSiteKey || null;
-        if (cfg.siteName) {
-          el('site-name').textContent = cfg.siteName;
-          el('foot').textContent = cfg.siteName + ' · Cloudflare';
-          document.title = (mode === 'register' ? '应用注册' : '应用登录') + ' · ' + cfg.siteName;
+    /** 复用当前网页（x 站第一方）的登录状态：starlr.access / starlr.refresh → /api/me → 必要时续期 */
+    function reuseWebSession() {
+      var access = localStorage.getItem('starlr.access');
+      var refresh = localStorage.getItem('starlr.refresh');
+      if (!access && !refresh) return Promise.resolve(false);
+
+      function meRequest(token) {
+        return fetch('/api/me', { headers: { Authorization: 'Bearer ' + token } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      }
+
+      var initial = access
+        ? meRequest(access).then(function (j) { return j ? { access: access, user: j.user } : null; })
+        : Promise.resolve(null);
+
+      return initial
+        .then(function (session) {
+          if (session) return session;
+          if (!refresh) return null;
+          return fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: refresh }),
+          })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (tokens) {
+              if (!tokens || !tokens.accessToken) return null;
+              localStorage.setItem('starlr.access', tokens.accessToken);
+              if (tokens.refreshToken) localStorage.setItem('starlr.refresh', tokens.refreshToken);
+              return meRequest(tokens.accessToken).then(function (j) {
+                return j ? { access: tokens.accessToken, user: j.user } : null;
+              });
+            });
+        })
+        .then(function (session) {
+          if (!session) return false;
+          say('已找到网页登录状态' + (session.user && session.user.username ? '：@' + session.user.username : '') + '，正在返回应用…');
+          var challenge = randomHex(16);
+          return post('/api/auth/site-login/issue', { origin: location.origin, challenge: challenge }, session.access)
+            .then(function (j) { returnToApp(j.ticket, challenge); return true; })
+            .catch(function (e) {
+              fail('登录同步失败：' + (e && e.message ? e.message : '未知原因'));
+              return true;
+            });
+        })
+        .catch(function () { return false; });
+    }
+
+    function startPage() {
+      goBtn.disabled = true;
+      fetch('/api/config', { cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (cfg) {
+          siteKey = cfg.turnstileSiteKey || null;
+          if (cfg.siteName) {
+            el('site-name').textContent = cfg.siteName;
+            el('foot').textContent = cfg.siteName + ' · Cloudflare';
+            document.title = (mode === 'register' ? '应用注册' : '应用登录') + ' · ' + cfg.siteName;
+          }
+          if (!siteKey) {
+            updateButton();
+            say(preauth ? '点击下方按钮继续' : (mode === 'register' ? '填写信息完成注册' : '输入账号密码登录'));
+            return;
+          }
+          say('正在加载人机验证…');
+          loadTurnstile();
+        })
+        .catch(function (e) {
+          fail('加载失败：' + (e && e.message ? e.message : e));
+        });
+    }
+
+    // 已登录网页时直接复用登录态，不再要求输入账号密码；
+    // 注册 / preauth（App 已指定账号）/ switch=1 时保持表单流程。
+    var reuseAllowed = !preauth && mode !== 'register' && params.get('switch') !== '1';
+    if (reuseAllowed) {
+      formEl.style.display = 'none';
+      say('正在读取网页登录状态…');
+      reuseWebSession().then(function (handled) {
+        if (!handled) {
+          formEl.style.display = '';
+          startPage();
         }
-        if (!siteKey) {
-          updateButton();
-          say(preauth ? '点击下方按钮继续' : (mode === 'register' ? '填写信息完成注册' : '输入账号密码登录'));
-          return;
-        }
-        say('正在加载人机验证…');
-        loadTurnstile();
-      })
-      .catch(function (e) {
-        fail('加载失败：' + (e && e.message ? e.message : e));
       });
+    } else {
+      startPage();
+    }
   }
 
   if (document.readyState === 'loading') {
