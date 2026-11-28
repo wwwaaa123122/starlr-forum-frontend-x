@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Button, Skeleton } from '@/components/ui/primitives';
@@ -15,10 +15,10 @@ export default function AdminPosts() {
   const [status, setStatus] = useState('normal');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'posts', status, page],
     queryFn: () =>
-      api<{ posts: AdminPost[]; pagination: AdminPagination }>(
+      api<{ posts: AdminPost[]; pagination: AdminPagination; moderatorScope?: string[] | null }>(
         `/api/admin/posts?page=${page}&pageSize=30&status=${status}`,
       ),
   });
@@ -35,18 +35,23 @@ export default function AdminPosts() {
 
   return (
     <div className="space-y-3">
-      <select
-        value={status}
-        onChange={(e) => {
-          setStatus(e.target.value);
-          setPage(1);
-        }}
-        className="h-9 rounded-full border border-line-strong bg-canvas px-3.5 text-[13px] font-bold text-ink outline-none focus:border-brand"
-      >
-        <option value="normal">正常帖子</option>
-        <option value="deleted">已删除</option>
-        <option value="all">全部</option>
-      </select>
+      <div className="flex items-center gap-2">
+        <select
+          value={status}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          className="h-9 rounded-full border border-line-strong bg-canvas px-3.5 text-[13px] font-bold text-ink outline-none focus:border-brand"
+        >
+          <option value="normal">正常帖子</option>
+          <option value="deleted">已删除</option>
+          <option value="all">全部</option>
+        </select>
+        <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isLoading}>
+          <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} /> 刷新
+        </Button>
+      </div>
 
       <TableWrap minWidth={720}>
         <thead>
@@ -64,6 +69,29 @@ export default function AdminPosts() {
             <tr>
               <Td colSpan={6}>
                 <Skeleton className="my-2 h-8" />
+              </Td>
+            </tr>
+          ) : isError ? (
+            <tr>
+              <Td colSpan={6}>
+                <div className="flex flex-col items-center gap-2 py-8 text-center">
+                  <p className="text-danger text-sm">{error instanceof Error ? error.message : '加载失败'}</p>
+                  <Button variant="outline" size="sm" onClick={() => void refetch()}>
+                    重试
+                  </Button>
+                </div>
+              </Td>
+            </tr>
+          ) : (data?.posts ?? []).length === 0 ? (
+            <tr>
+              <Td colSpan={6} className="text-center text-sm text-muted">
+                <div className="py-10">
+                  {data?.moderatorScope && data.moderatorScope.length === 0
+                    ? '当前账号还没有分配版块，请联系管理员'
+                    : status === 'deleted'
+                      ? '暂无已删除帖子'
+                      : '暂无帖子'}
+                </div>
               </Td>
             </tr>
           ) : (
