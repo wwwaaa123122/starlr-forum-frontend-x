@@ -1,41 +1,47 @@
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react';
 import { applySeo } from '@/lib/seo';
 import { AppShell } from '@/components/layout/AppShell';
 import { VerifyEmailPage, UnverifiedBanner } from '@/pages/VerifyEmail';
-import AdminLayout from '@/pages/admin/AdminLayout';
-import AdminOverview from '@/pages/admin/AdminOverview';
-import AdminUsers from '@/pages/admin/AdminUsers';
-import AdminPosts from '@/pages/admin/AdminPosts';
-import AdminCategories from '@/pages/admin/AdminCategories';
-import AdminReports from '@/pages/admin/AdminReports';
-import AdminViews from '@/pages/admin/AdminViews';
-import AdminNotify from '@/pages/admin/AdminNotify';
-import AdminServices from '@/pages/admin/AdminServices';
-import AdminSite from '@/pages/admin/AdminSite';
-import AdminSso from '@/pages/admin/AdminSso';
-import AdminModerators from '@/pages/admin/AdminModerators';
-import AdminAdmins from '@/pages/admin/AdminAdmins';
-import AdminAudit from '@/pages/admin/AdminAudit';
-import AdminSeoPushes from '@/pages/admin/AdminSeoPushes';
 import { useAuth } from '@/lib/auth';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Spinner } from '@/components/ui/primitives';
-import Home from '@/pages/Home';
-import Explore from '@/pages/Explore';
-import Notifications from '@/pages/Notifications';
-import Bookmarks from '@/pages/Bookmarks';
-import Profile from '@/pages/Profile';
-import PostDetail from '@/pages/PostDetail';
-import Compose from '@/pages/Compose';
-import Login from '@/pages/Login';
-import ResetPassword from '@/pages/ResetPassword';
-import OAuthCallback from '@/pages/OAuthCallback';
-import Register from '@/pages/Register';
-import Settings from '@/pages/Settings';
-import Categories from '@/pages/Categories';
-import NotFound from '@/pages/NotFound';
-import { PrivacyPage, LicensePage, TermsPage } from '@/pages/Legal';
+
+// 懒加载主要页面
+const Home = lazy(() => import('@/pages/Home'));
+const Explore = lazy(() => import('@/pages/Explore'));
+const Notifications = lazy(() => import('@/pages/Notifications'));
+const Bookmarks = lazy(() => import('@/pages/Bookmarks'));
+const Profile = lazy(() => import('@/pages/Profile'));
+const PostDetail = lazy(() => import('@/pages/PostDetail'));
+const Compose = lazy(() => import('@/pages/Compose'));
+const Login = lazy(() => import('@/pages/Login'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const OAuthCallback = lazy(() => import('@/pages/OAuthCallback'));
+const Register = lazy(() => import('@/pages/Register'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const Categories = lazy(() => import('@/pages/Categories'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+const TermsPage = lazy(() => import('@/pages/Legal').then(m => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import('@/pages/Legal').then(m => ({ default: m.PrivacyPage })));
+const LicensePage = lazy(() => import('@/pages/Legal').then(m => ({ default: m.LicensePage })));
+
+// 懒加载管理后台路由
+const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
+const AdminOverview = lazy(() => import('@/pages/admin/AdminOverview'));
+const AdminUsers = lazy(() => import('@/pages/admin/AdminUsers'));
+const AdminPosts = lazy(() => import('@/pages/admin/AdminPosts'));
+const AdminCategories = lazy(() => import('@/pages/admin/AdminCategories'));
+const AdminReports = lazy(() => import('@/pages/admin/AdminReports'));
+const AdminViews = lazy(() => import('@/pages/admin/AdminViews'));
+const AdminNotify = lazy(() => import('@/pages/admin/AdminNotify'));
+const AdminServices = lazy(() => import('@/pages/admin/AdminServices'));
+const AdminSite = lazy(() => import('@/pages/admin/AdminSite'));
+const AdminSso = lazy(() => import('@/pages/admin/AdminSso'));
+const AdminModerators = lazy(() => import('@/pages/admin/AdminModerators'));
+const AdminAdmins = lazy(() => import('@/pages/admin/AdminAdmins'));
+const AdminAudit = lazy(() => import('@/pages/admin/AdminAudit'));
+const AdminSeoPushes = lazy(() => import('@/pages/admin/AdminSeoPushes'));
 
 /** 登录守卫 */
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -115,42 +121,50 @@ export default function App() {
       <ScrollManager />
       <PageTransition>
         <ErrorBoundary>
-        <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/explore" element={<Explore />} />
-        <Route path="/categories" element={<Categories />} />
-        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
-        <Route path="/bookmarks" element={<RequireAuth><Bookmarks /></RequireAuth>} />
-        <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-        <Route path="/compose" element={<RequireAuth><Compose /></RequireAuth>} />
-        <Route path="/post/:id" element={<PostDetail />} />
-        <Route path="/u/:username" element={<Profile />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/verify-email" element={<VerifyEmailPage />} />
-        <Route path="/auth/github/done" element={<OAuthCallback />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/license" element={<LicensePage />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminOverview />} />
-          <Route path="users" element={<AdminUsers />} />
-          <Route path="posts" element={<AdminPosts />} />
-          <Route path="categories" element={<AdminCategories />} />
-          <Route path="reports" element={<AdminReports />} />
-          <Route path="views" element={<AdminViews />} />
-          <Route path="services" element={<AdminServices />} />
-          <Route path="site" element={<AdminSite />} />
-          <Route path="sso" element={<AdminSso />} />
-          <Route path="notify" element={<AdminNotify />} />
-          <Route path="moderators" element={<AdminModerators />} />
-          <Route path="admins" element={<AdminAdmins />} />
-          <Route path="audit" element={<AdminAudit />} />
-          <Route path="seo-pushes" element={<AdminSeoPushes />} />
-        </Route>
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-20">
+                <Spinner />
+              </div>
+            }
+          >
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/explore" element={<Explore />} />
+              <Route path="/categories" element={<Categories />} />
+              <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+              <Route path="/bookmarks" element={<RequireAuth><Bookmarks /></RequireAuth>} />
+              <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+              <Route path="/compose" element={<RequireAuth><Compose /></RequireAuth>} />
+              <Route path="/post/:id" element={<PostDetail />} />
+              <Route path="/u/:username" element={<Profile />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/auth/github/done" element={<OAuthCallback />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/license" element={<LicensePage />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminOverview />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="posts" element={<AdminPosts />} />
+                <Route path="categories" element={<AdminCategories />} />
+                <Route path="reports" element={<AdminReports />} />
+                <Route path="views" element={<AdminViews />} />
+                <Route path="services" element={<AdminServices />} />
+                <Route path="site" element={<AdminSite />} />
+                <Route path="sso" element={<AdminSso />} />
+                <Route path="notify" element={<AdminNotify />} />
+                <Route path="moderators" element={<AdminModerators />} />
+                <Route path="admins" element={<AdminAdmins />} />
+                <Route path="audit" element={<AdminAudit />} />
+                <Route path="seo-pushes" element={<AdminSeoPushes />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </PageTransition>
     </AppShell>

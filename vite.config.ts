@@ -27,6 +27,7 @@ export default defineConfig({
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'],
           'vendor-markdown': ['react-markdown', 'remark-gfm', 'rehype-sanitize', 'rehype-highlight'],
+          'vendor-ui': ['lucide-react', 'sonner'],
         },
       },
     },

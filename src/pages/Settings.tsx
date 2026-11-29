@@ -28,6 +28,7 @@ import {
   resendVerification,
   revokeOthers,
   revokeSession,
+  mySessions,
   unbindGithub,
   updateMe,
   uploadImage,
@@ -539,7 +540,7 @@ function PasswordSection() {
 /* ---------------- 会话管理 ---------------- */
 
 function SessionsSection() {
-  const { data, isLoading } = useQuery({ queryKey: ['me-sessions'], queryFn: () => import('@/lib/endpoints').then((m) => m.mySessions()) });
+  const { data, isLoading } = useQuery({ queryKey: ['me-sessions'], queryFn: () => mySessions() });
   const queryClient = useQueryClient();
 
   const revokeMut = useMutation({
